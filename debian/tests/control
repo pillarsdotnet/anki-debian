@@ -1,0 +1,9 @@
+Tests: version, dependencies-are-complete
+Depends: @
+Restrictions: allow-stderr
+
+# desktop-file-validate comes from desktop-file-utils, which this package has
+# no reason to depend on at runtime.
+Tests: desktop-integration
+Depends: @, desktop-file-utils
+Restrictions: allow-stderr

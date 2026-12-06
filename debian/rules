@@ -1,0 +1,120 @@
+#!/usr/bin/make -f
+#
+# A BUNDLE REPACK. Upstream's Linux artifact is a Briefcase bundle carrying
+# its own CPython 3.13 and its own Qt 6 - 8,956 files, around 600 MB unpacked
+# - and it is the only Linux build upstream supports. This installs that
+# bundle the way dpkg expects rather than the way upstream's install.sh does.
+#
+# NOTHING IS DOWNLOADED AT BUILD TIME. debian/orig-source.sh fetches the
+# bundle, checks it against the sum pinned in debian/upstream/checksums and
+# assembles the orig tarball - once, beforehand. A rules file that fetched
+# from the network could not build in an isolated chroot and would have
+# nothing to verify against.
+#
+# WHERE IT GOES, and why not where upstream puts it. install.sh copies the
+# tree to $PREFIX/share/anki. That tree is three quarters ELF - a Python
+# interpreter, the whole of Qt 6 - and /usr/share is for architecture
+# independent files, so this package uses /usr/lib/anki and declares
+# Architecture: amd64. The launcher resolves its siblings through
+# /proc/self/exe and an $ORIGIN rpath, verified 2026-12-06 by copying the tree
+# to an unrelated prefix and starting it through a symlink from another
+# directory, so relocating it is safe and debian/anki.links can symlink
+# /usr/bin/anki at it rather than needing a wrapper script.
+
+include /usr/share/dpkg/pkg-info.mk
+
+# Upstream's own version is PEP 440 normalised inside the bundle: the release
+# is tagged 26.09.5 and the dist-info says 26.9.5. Strip leading zeros from
+# each dot component to get the form the bundle uses.
+ANKI_PEP440 := $(shell echo '$(DEB_VERSION_UPSTREAM)' | \
+    awk -F. '{for (i=1;i<=NF;i++) printf "%s%d", (i>1 ? "." : ""), $$i; print ""}')
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	sha256sum --check --strict debian/upstream/stub-sha256
+
+override_dh_auto_test:
+	# THAT THE BUNDLE IS THE VERSION THIS PACKAGE CLAIMS, which is the
+	# failure debian/changelog cannot catch by itself: a stale orig tarball
+	# builds and installs perfectly well under a new version number.
+	#
+	# Checked by reading the bundle, not by running it. "anki --version"
+	# works without a display - measured 2026-12-06 - but it imports aqt
+	# and therefore PyQt6, so it needs Qt's runtime libraries present. A
+	# build chroot has only Build-Depends, so executing the launcher here
+	# would make the build depend on the whole runtime stack to assert one
+	# string. debian/tests runs it against the installed package instead,
+	# which is where that test belongs.
+	test -d 'bundle/app/anki-$(ANKI_PEP440).dist-info' \
+	    || { echo "no bundle/app/anki-$(ANKI_PEP440).dist-info;" \
+	              "the orig tarball is not $(DEB_VERSION_UPSTREAM)" >&2; \
+	         ls -d bundle/app/*.dist-info >&2; exit 1; }
+	grep -qx 'Version: $(ANKI_PEP440)' \
+	    'bundle/app/anki-$(ANKI_PEP440).dist-info/METADATA' \
+	    || { echo "anki METADATA does not say $(ANKI_PEP440)" >&2; exit 1; }
+	# aqt is the Qt front end and ships its own dist-info; upstream
+	# releases the two in lockstep, so a mismatch means a bundle assembled
+	# from parts rather than a release.
+	test -d 'bundle/app_packages/aqt-$(ANKI_PEP440).dist-info' \
+	    || { echo "aqt is not $(ANKI_PEP440)" >&2; \
+	         ls -d bundle/app_packages/aqt*.dist-info >&2; exit 1; }
+
+override_dh_auto_install:
+	# cp -a, not dh_install: the bundle contains symlinks inside
+	# python/lib and executable bits that matter, and -a is what preserves
+	# both. Each component is named rather than copied wholesale so that
+	# install.sh, uninstall.sh and upstream's README do not come along;
+	# dpkg owns installation and removal, and the README tells the reader
+	# to run install.sh.
+	install -d debian/anki/usr/lib/anki
+	cp -a bundle/anki bundle/app bundle/app_packages bundle/python \
+	    debian/anki/usr/lib/anki/
+	# The freedesktop pieces, which install.sh scatters with xdg-mime and
+	# mv. The MIME file goes to /usr/share/mime/packages, where dpkg's own
+	# trigger rebuilds the database on install and removal - no maintainer
+	# script, and nothing written into the calling user's session.
+	install -D -m 0644 bundle/anki.desktop \
+	    debian/anki/usr/share/applications/anki.desktop
+	install -D -m 0644 bundle/anki.xml \
+	    debian/anki/usr/share/mime/packages/anki.xml
+	install -D -m 0644 bundle/anki.png \
+	    debian/anki/usr/share/pixmaps/anki.png
+	install -D -m 0644 bundle/anki.xpm \
+	    debian/anki/usr/share/pixmaps/anki.xpm
+
+override_dh_installman:
+	dh_installman bundle/anki.1
+
+# PRESERVE THE BUNDLE'S OWN MODES. dh_fixperms would normalise everything
+# under /usr/lib/anki to 0644, which removes the executable bit from the
+# launcher stub, from the bundled python3.13 and from every helper binary Qt
+# ships - leaving a package that installs and cannot start. Everything
+# outside the bundle still gets the usual treatment.
+override_dh_fixperms:
+	dh_fixperms -Xusr/lib/anki
+
+# HAND-WRITTEN DEPENDS, so this must not run. dh_shlibdeps would scan all
+# 8,956 files and resolve the NEEDED entries of every optional Qt plugin the
+# bundle happens to carry, which on 2026-12-06 pulled in sonames for
+# PostgreSQL, MySQL, Oracle, Firebird, ODBC, CUPS, GTK 3 and speech-dispatcher
+# - drivers Anki never loads. The dependency list in debian/control was
+# derived instead from what the libraries that must load actually want: see
+# the comment there.
+override_dh_shlibdeps:
+
+# DO NOT TOUCH UPSTREAM'S BINARIES. dh_strip would strip the bundled Qt and
+# CPython, producing a dbgsym package full of upstream's debug symbols and
+# altering files upstream built and tested as they are; dh_dwz would rewrite
+# their debug info; dh_strip_nondeterminism would rewrite the zip members and
+# wheels inside app_packages. None of the three is appropriate to a repack.
+override_dh_strip:
+override_dh_dwz:
+override_dh_strip_nondeterminism:
+
+override_dh_auto_clean:
+	dh_auto_clean
+	rm -rf debian/staged

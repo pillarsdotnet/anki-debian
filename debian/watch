@@ -1,0 +1,20 @@
+version=4
+# NOTIFICATION ONLY, not the fetch this package builds from - see
+# debian/orig-source.sh. There is no signature to check here and no checksum
+# published beside the asset, so unlike the forgejo-runner package next door
+# this file cannot set pgpsigurlmangle. "uscan --report" is the whole of what
+# it is for.
+#
+# BETAS ARE EXCLUDED BY THE PATTERN RATHER THAN BY AN OPTION. Upstream
+# interleaves prereleases with stable ones on the same page - 26.11b1 came out
+# on 2026-11-12, between 26.09.4 and 26.09.5 - and they are tagged with a
+# letter: 26.11b1, 26.09b3. "[\d.]+" cannot match a tag containing "b", so the
+# pattern skips them without needing uversionmangle, and uscan will not report
+# a beta as a new version.
+#
+# UPSTREAM RELEASES ROUGHLY MONTHLY: 11 stable releases in the twelve months
+# to 2026-12-06, and 19 counting the prereleases this pattern skips. Expect
+# this to fire often.
+opts="filenamemangle=s%.*/anki-([\d.]+)-linux-x86_64\.tar\.zst%anki-$1.tar.zst%" \
+  https://github.com/ankitects/anki/releases \
+  (?:.*?/)?anki-([\d.]+)-linux-x86_64\.tar\.zst debian uupdate

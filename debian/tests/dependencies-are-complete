@@ -1,0 +1,45 @@
+#!/bin/bash
+# THE TEST THIS PACKAGE MOST NEEDS. The dependency list in debian/control is
+# hand-written, because dh_shlibdeps cannot be let loose on a bundle carrying
+# every optional Qt plugin. A hand-written list goes stale silently: upstream
+# adds a library to the bundle, nothing in the build notices, and the package
+# installs and then fails at startup.
+#
+# Upstream's own install.sh list was already short by six libraries on
+# 2026-12-06, which is how this test came to be written.
+#
+# So: resolve every bundled library that must load for the GUI to start, and
+# fail on anything the system cannot provide. No display is needed - ldd does
+# not run the code.
+set -euo pipefail
+
+B=/usr/lib/anki
+export LD_LIBRARY_PATH="$B/python/lib:$B/app_packages/PyQt6/Qt6/lib"
+
+targets=(
+    "$B/anki"
+    "$B/app_packages/PyQt6/Qt6/plugins/platforms/libqxcb.so"
+    "$B/app_packages/PyQt6/Qt6/lib/libQt6WebEngineCore.so.6"
+    "$B/app_packages/PyQt6/Qt6/lib/libQt6Gui.so.6"
+    "$B/app_packages/PyQt6/Qt6/lib/libQt6Widgets.so.6"
+    "$B/app_packages/PyQt6/Qt6/lib/libQt6Network.so.6"
+)
+
+missing=0
+for t in "${targets[@]}"; do
+    if [ ! -e "$t" ]; then
+        echo "FAIL: $t is not installed" >&2
+        missing=1
+        continue
+    fi
+    while read -r soname; do
+        echo "FAIL: $(basename "$t") needs $soname, which nothing provides" >&2
+        missing=1
+    done < <(ldd "$t" 2>/dev/null | awk '/not found/{print $1}')
+done
+
+test "$missing" -eq 0 || {
+    echo "the Depends in debian/control is incomplete" >&2
+    exit 1
+}
+echo "ok: every library the startup path needs resolves"

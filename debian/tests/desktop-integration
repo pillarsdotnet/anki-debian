@@ -1,0 +1,38 @@
+#!/bin/bash
+# That the freedesktop pieces landed where dpkg's triggers expect, which is
+# the part upstream's install.sh does with xdg-mime against the calling user's
+# session rather than with files.
+set -euo pipefail
+
+for f in /usr/share/applications/anki.desktop \
+         /usr/share/mime/packages/anki.xml \
+         /usr/share/pixmaps/anki.png \
+         /usr/share/pixmaps/anki.xpm; do
+    test -f "$f" || { echo "FAIL: $f is missing" >&2; exit 1; }
+    echo "ok: $f"
+done
+
+# THE MANUAL PAGE IS CHECKED CONDITIONALLY, because a minimal image may have
+# told dpkg not to install it. Ubuntu's own container images ship
+# /etc/dpkg/dpkg.cfg.d/excludes with "path-exclude=/usr/share/man/*", so the
+# file is in the package and deliberately absent from the filesystem -
+# measured 2026-12-06, where this check was the only one of the three to fail
+# and the package did contain usr/share/man/man1/anki.1.gz throughout.
+# Failing here would report the image's policy as a packaging fault.
+if grep -rqs 'path-exclude.*=/usr/share/man' /etc/dpkg/dpkg.cfg.d/ /etc/dpkg/dpkg.cfg; then
+    echo "skip: this system tells dpkg to exclude /usr/share/man"
+else
+    test -f /usr/share/man/man1/anki.1.gz \
+        || { echo "FAIL: /usr/share/man/man1/anki.1.gz is missing" >&2; exit 1; }
+    echo "ok: /usr/share/man/man1/anki.1.gz"
+fi
+
+desktop-file-validate /usr/share/applications/anki.desktop
+echo "ok: the desktop entry validates"
+
+# The MIME database should have picked up Anki's own types from the trigger.
+for type in application/x-colpkg application/x-apkg application/x-ankiaddon; do
+    grep -rqF "$type" /usr/share/mime/ \
+        || { echo "FAIL: $type is not in the MIME database" >&2; exit 1; }
+    echo "ok: $type is registered"
+done

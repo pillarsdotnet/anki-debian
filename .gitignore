@@ -1,0 +1,11 @@
+# Build products and the unpacked orig, none of which belong in the repository.
+/debian/.debhelper/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/anki/
+/debian/anki.substvars
+/debian/anki.debhelper.log
+/debian/staged/
+# The unpacked upstream bundle: 8,956 files and some 600 MB, placed here by
+# dpkg-source from the orig tarball.
+/bundle/

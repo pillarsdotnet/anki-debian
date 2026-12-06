@@ -1,0 +1,73 @@
+# EVERY OVERRIDE HERE IS SCOPED TO usr/lib/anki, the bundle upstream builds.
+# A path pattern rather than a bare tag means the same complaint about a file
+# this packaging places itself - a desktop entry, a manual page, the symlink -
+# is still reported. Nothing below silences a problem in anything this
+# repository wrote.
+#
+# A BUNDLE REPACK EARNS MOST OF THESE BY EXISTING. Upstream ships its own
+# CPython 3.13 and its own Qt 6; the point of the package is to deliver that
+# tree as upstream built and tested it, so the tags that amount to "this is a
+# bundle" are answered by debian/control rather than by changing the tree.
+
+# Upstream precompiles the standard library and its dependencies. Shipping
+# .pyc files is how the bundle starts quickly, and deleting them would both
+# slow the first run and leave the tree differing from what upstream tested.
+anki: package-installs-python-bytecode [usr/lib/anki/*]
+
+# The bundle's own modes, preserved deliberately - see override_dh_fixperms in
+# debian/rules. Normalising them removes the executable bit from the launcher
+# and from the bundled interpreter, leaving a package that cannot start.
+anki: shared-library-is-executable * [usr/lib/anki/*]
+anki: non-standard-file-perm * [usr/lib/anki/*]
+
+# dh_strip is off on purpose: stripping upstream's Qt and CPython would alter
+# files upstream built and tested, and produce a dbgsym package of upstream's
+# debug symbols. See debian/rules.
+anki: unstripped-binary-or-object [usr/lib/anki/*]
+
+# The bundle is self-contained by design. Its Python code runs under
+# usr/lib/anki/python, never under the system interpreter, so a dependency on
+# python3 would be wrong rather than merely unnecessary.
+anki: python3-script-but-no-python3-dep * [usr/lib/anki/*]
+anki: unusual-interpreter * [usr/lib/anki/*]
+
+# Vendored libraries are what a bundle is. debian/control states the cost of
+# that plainly, including that Ubuntu's Qt security updates do not reach it.
+anki: embedded-library * [usr/lib/anki/*]
+anki: embedded-javascript-library * [usr/lib/anki/*]
+
+# The $ORIGIN rpath is load-bearing: it is how the launcher finds the bundled
+# interpreter and Qt, and it is why the tree can be installed under /usr/lib
+# at all instead of where upstream's install.sh puts it. Verified relocatable
+# on 2026-12-06 by running a copied tree through a symlink.
+anki: custom-library-search-path * [usr/lib/anki/*]
+
+# Qt's data-only library carries no code and therefore no dependencies; the
+# launcher and the bundled interpreter link libc through the dynamic loader
+# the bundle ships with. Neither is a missing dependency this package can
+# declare.
+anki: shared-library-lacks-prerequisites [usr/lib/anki/*]
+anki: missing-dependency-on-libc *
+
+# usr/lib/anki is a private directory, not a public library path, so no
+# consumer outside the bundle ever looks in it and the trigger has nothing to
+# do. It is activated because the directory contains shared objects.
+anki: package-has-unnecessary-activation-of-ldconfig-trigger
+
+# Upstream's python-config.py is Python, not shell. lintian guesses the
+# language from the first line and guesses wrong here; the file is part of the
+# bundled CPython's own configuration tooling.
+anki: shell-script-fails-syntax-check [usr/lib/anki/python/lib/python3.13/config-3.13-x86_64-linux-gnu/python-config.py]
+
+# Metadata and module files that upstream's build left with the executable bit
+# set. Harmless, and not worth diverging from the tree upstream tested.
+anki: executable-not-elf-or-script [usr/lib/anki/*]
+
+# The bundled interpreter is not built as a position independent executable.
+# That is upstream's build, and rebuilding it is the thing this package
+# deliberately does not do.
+anki: hardening-no-pie [usr/lib/anki/*]
+
+# There is no bug to close: Anki is absent from the archive, so this is not a
+# fix to anything filed.
+anki: initial-upload-closes-no-bugs

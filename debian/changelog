@@ -1,0 +1,35 @@
+anki (26.09.5-1) unstable; urgency=medium
+
+  * Initial packaging. Anki is absent from the Ubuntu archive entirely -
+    "apt-cache policy anki" on 26.10 returns no candidate and no versions -
+    while upstream published 11 stable releases in the twelve months to
+    2026-12-06, and 19 counting prereleases.
+  * Repack the Briefcase bundle upstream publishes for Linux, which carries
+    its own CPython 3.13 and Qt 6 and is the only Linux build upstream
+    supports. Install it under /usr/lib/anki rather than the
+    /usr/local/share/anki that upstream's install.sh writes, and symlink the
+    launcher into /usr/bin; the stub resolves its siblings through
+    /proc/self/exe and an $ORIGIN rpath, so it relocates and a symlink is
+    enough.
+  * Depend on six libraries upstream's install.sh omits: libxcb-cursor0,
+    libxkbfile1, libegl1, libasound2t64, libgssapi-krb5-2 and libxdamage1.
+    Measured in a clean ubuntu:26.10 container with upstream's own list
+    installed, ldd still reported all six missing for the Qt platform plugin
+    and WebEngineCore. Qt 6.5 and later will not start the xcb plugin without
+    libxcb-cursor0, so the bundle would install and then fail at startup.
+  * Register the MIME definitions through /usr/share/mime/packages, letting
+    dpkg's trigger rebuild the database, instead of the xdg-mime calls
+    install.sh makes against the running user's session.
+  * Verify the bundle twice before it enters the orig tarball. Upstream
+    publishes neither a signature nor a checksum file - the 26.09.5 release
+    carries six assets and not one .asc or .sha256 - but the GitHub releases
+    API reports a sha256 digest per asset, computed when the publisher
+    uploaded it and served from api.github.com rather than from the CDN the
+    bytes come from. debian/orig-source.sh checks the download against that
+    digest, then against a sum pinned in-tree, which the API digest cannot
+    replace because it moves if a release is re-uploaded. Neither is a
+    signature, and debian/orig-source.sh ranks this honestly against the
+    other repacks in this estate.
+  * Ship neither install.sh nor uninstall.sh: dpkg owns both jobs.
+
+ -- Robert August Vincent II <pillarsdotnet@gmail.com>  Sun, 06 Dec 2026 12:15:00 -0500

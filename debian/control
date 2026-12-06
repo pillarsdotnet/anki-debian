@@ -1,0 +1,106 @@
+Source: anki
+Section: education
+Priority: optional
+Maintainer: Robert August Vincent II <pillarsdotnet@gmail.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ zstd,
+Standards-Version: 4.7.0
+Homepage: https://apps.ankiweb.net/
+Rules-Requires-Root: no
+Vcs-Git: ssh://forgejo@forgejo.bobbalisa.org:65432/pillarsdotnet/anki-debian.git
+Vcs-Browser: https://forgejo.bobbalisa.org/pillarsdotnet/anki-debian
+
+# NOT IN UBUNTU AT ALL, which is the reason this package exists. "apt-cache
+# policy anki" on a 26.10 host returns nothing - no candidate, no versions -
+# and "apt-cache search ^anki" finds nothing either. Debian's anki was removed
+# before the Rust backend landed and Ubuntu's archive has not carried it
+# since. Meanwhile upstream shipped 11 stable releases in the twelve months
+# to 2026-12-06, and 19 counting prereleases. There is no stale package here
+# to replace; there is no package.
+#
+# A BUNDLE REPACK, and deliberately not a source build. Anki is Rust, Python,
+# TypeScript and Svelte behind PyQt6, and upstream's Linux artifact is a
+# Briefcase bundle carrying its own CPython 3.13 and its own Qt 6. Building it
+# from source would mean a Rust toolchain, ninja, node and yarn, the protobuf
+# codegen, and then pinning PyQt6 to the exact version upstream tests against,
+# to arrive at what upstream already publishes and supports. Packaging the
+# bundle is what upstream's own install.sh does; this does it as dpkg instead.
+#
+# THE COST OF THAT IS HONEST AND LARGE: the bundle duplicates a Python
+# interpreter and the whole of Qt 6, so this package is around 190 MB on the
+# wire and near 600 MB installed, and a Qt security update in Ubuntu does not
+# reach it. Upstream's bundle is the only Linux build upstream supports, so
+# the alternative is not a smaller package but no package.
+
+Package: anki
+Architecture: amd64
+Multi-Arch: foreign
+Depends:
+ ${misc:Depends},
+# Upstream's own list, from the DEBIAN_DEPS array in install.sh, verbatim.
+ libdbus-1-3,
+ libfontconfig1,
+ libfreetype6,
+ libgl1,
+ libglib2.0-0t64 | libglib2.0-0,
+ libnss3,
+ libxcb-icccm4,
+ libxcb-image0,
+ libxcb-keysyms1,
+ libxcb-randr0,
+ libxcb-render-util0,
+ libxcb-shape0,
+ libxcb-xinerama0,
+ libxcb-xkb1,
+ libxcomposite1,
+ libxcursor1,
+ libxi6,
+ libxkbcommon0,
+ libxkbcommon-x11-0,
+ libxrandr2,
+ libxrender1,
+ libxtst6,
+# SIX LIBRARIES UPSTREAM'S LIST OMITS. Measured 2026-12-06 in a clean
+# ubuntu:26.10 container with the list above installed and nothing else: ldd
+# over the Qt platform plugin, WebEngineCore, Gui, Widgets, Network and the
+# launcher stub still reported these six as "not found". libxcb-cursor is the
+# one that matters most - Qt 6.5 and later will not start the xcb platform
+# plugin without it - and libxkbfile appears in upstream's own docs/linux.md
+# while never reaching install.sh. Without these the bundle installs and then
+# fails at startup, which is exactly the failure a package should not ship.
+ libasound2t64 | libasound2,
+ libegl1,
+ libgssapi-krb5-2,
+ libxcb-cursor0,
+ libxdamage1,
+ libxkbfile1,
+Recommends:
+# Upstream's README: "To play and record audio, mpv and lame must be
+# installed. If mpv is not installed or too old, Anki will try to fall back on
+# using mplayer." Recommends rather than Depends because Anki is entirely
+# usable for text cards without either.
+ mpv | mplayer,
+ lame,
+# Anki's text-to-speech on Linux goes through speech-dispatcher.
+ libspeechd2 | libspeechd-dev,
+Suggests:
+# Qt loads the CUPS print plugin lazily; without it card printing is absent
+# but nothing else is affected.
+ libcups2t64 | libcups2,
+Description: intelligent spaced-repetition flashcard program
+ Anki is a flashcard program that schedules reviews using a spaced-repetition
+ algorithm, showing a card again shortly before it would be forgotten rather
+ than on a fixed rota. Cards carry arbitrary HTML, images, audio and LaTeX,
+ and decks synchronise through AnkiWeb or a self-hosted sync server.
+ .
+ This package repacks the Linux bundle upstream publishes, which carries its
+ own CPython and its own Qt 6 and is the only Linux build upstream supports.
+ It is installed under /usr/lib/anki with the launcher symlinked into
+ /usr/bin, and the desktop entry, icons, manual page and MIME definitions are
+ placed where dpkg expects them rather than by the xdg-mime calls upstream's
+ install.sh makes.
+ .
+ Anki is not in the Ubuntu archive. It is also not small: the bundle
+ duplicates an interpreter and a Qt installation, so Qt security updates in
+ Ubuntu do not reach it. See debian/control for why that trade was taken.

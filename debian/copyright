@@ -1,0 +1,54 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: anki
+Upstream-Contact: https://github.com/ankitects/anki/issues
+Source: https://github.com/ankitects/anki
+
+# A BUNDLE REPACK, so this file describes a binary distribution rather than a
+# source tree. The orig tarball carries upstream's Briefcase bundle: Anki's
+# own Python and Rust code, a complete CPython 3.13, the whole of Qt 6 by way
+# of PyQt6, and some seventy other Python distributions under app_packages.
+#
+# THE AGGREGATE IS AGPL-3.0-OR-LATER. Upstream's LICENSE, shipped inside the
+# bundle and reproduced in part below, opens: "Anki is licensed under the GNU
+# Affero General Public License, version 3 or later, with portions contributed
+# by Anki users licensed under the BSD-3 license". That is the licence the
+# combined work is distributed under and the one that governs this package.
+#
+# THE BUNDLE IS NOT ONLY AGPL, and upstream says so plainly: "Binary
+# distributions also include copies of Qt translation files (LGPL), and all of
+# the Python, Rust and Javascript libraries that this code references." Those
+# libraries are permissively licensed or LGPL and are compatible with being
+# distributed as part of an AGPL-3.0-or-later whole; each carries its own
+# terms in its dist-info directory under /usr/lib/anki/app_packages, which is
+# where a reader should look for any one of them. Enumerating all seventy here
+# would produce a file that is long, stale within a month, and less accurate
+# than the metadata the bundle already ships.
+#
+# Complete corresponding source for the bundle is the tagged upstream
+# revision debian/watch and debian/orig-source.sh name, at the URL above.
+
+Files: *
+Copyright: 2006-2026 Ankitects Pty Ltd and contributors
+License: AGPL-3.0-or-later
+
+Files: debian/*
+Copyright: 2026 Robert August Vincent II <pillarsdotnet@gmail.com>
+License: AGPL-3.0-or-later
+
+License: AGPL-3.0-or-later
+ This program is free software: you can redistribute it and/or modify it
+ under the terms of the GNU Affero General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or (at your
+ option) any later version.
+ .
+ This program is distributed in the hope that it will be useful, but WITHOUT
+ ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License
+ for more details.
+ .
+ You should have received a copy of the GNU Affero General Public License
+ along with this program. If not, see <https://www.gnu.org/licenses/>.
+ .
+ On Debian and Ubuntu systems the complete text of the GNU Affero General
+ Public License version 3 can be found in
+ "/usr/share/common-licenses/AGPL-3.0".

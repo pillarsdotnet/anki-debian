@@ -1,0 +1,9 @@
+# The bundle is unpacked from the orig tarball by dpkg-source rather than
+# committed, so it must not also appear in the Debian diff. Without this,
+# dpkg-source records all 8,956 of its files as local changes and the
+# .debian.tar.xz carries a second copy of a 190 MB payload.
+#
+# Everything upstream ships lives under bundle/ - see debian/orig-source.sh,
+# which renames upstream's versioned top-level directory on the way in - so
+# one anchored pattern covers the whole tree and nothing else.
+extend-diff-ignore = "^bundle/"

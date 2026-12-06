@@ -1,0 +1,22 @@
+#!/bin/bash
+# That the installed launcher runs and reports the version the package claims.
+#
+# This belongs here rather than in debian/rules because "anki --version"
+# imports aqt and therefore PyQt6, so it needs the Qt runtime libraries that
+# this package Depends on - present once the package is installed, absent in a
+# build chroot that has only Build-Depends.
+set -euo pipefail
+
+want="$(dpkg-query -W -f='${Version}' anki | sed 's/-[^-]*$//')"
+echo "package claims upstream version $want"
+
+got="$(anki --version 2>/dev/null | tail -1)"
+echo "launcher reports: $got"
+test "$got" = "Anki $want" || {
+    echo "FAIL: expected \"Anki $want\"" >&2
+    exit 1
+}
+
+# And that it ran as the real binary under /usr/lib, through the symlink.
+test "$(readlink -f /usr/bin/anki)" = /usr/lib/anki/anki
+echo "ok"
