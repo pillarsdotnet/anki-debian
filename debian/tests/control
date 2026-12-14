@@ -1,5 +1,8 @@
+# No Depends here: autopkgtest defaults it to "@", the binary packages this
+# source builds, which is exactly what these two tests need. Spelling the
+# default out is what debputy reports, and the stanza below shows what a
+# real Depends looks like when a test needs something extra.
 Tests: version, dependencies-are-complete
-Depends: @
 Restrictions: allow-stderr
 
 # desktop-file-validate comes from desktop-file-utils, which this package has
