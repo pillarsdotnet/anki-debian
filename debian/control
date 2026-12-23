@@ -13,7 +13,7 @@ Build-Depends:
 Standards-Version: 4.7.4
 Homepage: https://apps.ankiweb.net/
 Rules-Requires-Root: no
-Vcs-Git: ssh://forgejo@forgejo.bobbalisa.org:65432/pillarsdotnet/anki-debian.git
+Vcs-Git: https://forgejo.bobbalisa.org/pillarsdotnet/anki-debian.git
 Vcs-Browser: https://forgejo.bobbalisa.org/pillarsdotnet/anki-debian
 
 # NOT IN UBUNTU AT ALL, which is the reason this package exists. "apt-cache
