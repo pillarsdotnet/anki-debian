@@ -13,8 +13,8 @@ Build-Depends:
 Standards-Version: 4.7.4
 Homepage: https://apps.ankiweb.net/
 Rules-Requires-Root: no
-Vcs-Git: https://forgejo.bobbalisa.org/pillarsdotnet/anki-debian.git
-Vcs-Browser: https://forgejo.bobbalisa.org/pillarsdotnet/anki-debian
+Vcs-Git: https://github.com/pillarsdotnet/anki-debian.git
+Vcs-Browser: https://github.com/pillarsdotnet/anki-debian
 
 # NOT IN UBUNTU AT ALL, which is the reason this package exists. "apt-cache
 # policy anki" on a 26.10 host returns nothing - no candidate, no versions -
