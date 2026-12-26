@@ -1,0 +1,31 @@
+# Copyright (c) 2026 Robert August Vincent II <pillarsdotnet@gmail.com>
+# Co-author: Claude Code.
+#
+# trivy reads this file automatically when run from the repository root, so a
+# bare `trivy fs .` by hand and whatever CI does apply the same settings --
+# with one exception, the database mirror, which CI overrides from the
+# environment because the real name is site configuration. See the note on
+# the repository below.
+db:
+  # A SITE'S OWN MIRROR, not ghcr.io or mirror.gcr.io, so a scan depends on
+  # nothing outside the estate running it. THE NAME BELOW IS A PLACEHOLDER:
+  # the real one is site configuration, and this file is published with the
+  # package. CI supplies the true value as TRIVY_DB_REPOSITORY, which beats
+  # what is written here -- trivy reads a flag first, then the environment,
+  # then this file, measured in that order.
+  #
+  # To scan by hand, export that same variable; the registry's own credential
+  # rules then apply, exactly as they already do. Left as it stands a hand-run
+  # fails on the database fetch rather than silently scanning against the
+  # public database, which is the point of a placeholder over an empty value.
+  # No tag -- trivy appends the schema version it wants (:2 today) by itself.
+  repository:
+    - forge.example.com/forge-owner/trivy-db
+
+scan:
+  scanners:
+    - vuln
+
+# Any finding fails the run. No severity floor, on purpose: the standing rule
+# for anything published out of this tree is zero findings, low ones included.
+exit-code: 1
